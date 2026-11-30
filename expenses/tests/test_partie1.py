@@ -3,10 +3,12 @@
     python manage.py test expenses.tests.test_partie1
 """
 
+from datetime import timedelta
 from decimal import Decimal
 
 from django.contrib import admin
 from django.db import models
+from django.utils import timezone
 
 from expenses.models import Expense
 
@@ -38,7 +40,8 @@ class ExpenseModelTests(WalletTestCase):
         self.assertFalse(Expense.objects.exists())
 
     def test_newest_expense_comes_first(self):
-        self.add_expense("1.00", self.alice, "ancienne")
+        old = self.add_expense("1.00", self.alice, "ancienne")
+        Expense.objects.filter(pk=old.pk).update(created_at=timezone.now() - timedelta(days=1))
         self.add_expense("2.00", self.alice, "récente")
         self.assertEqual(Expense.objects.first().description, "récente")
 
