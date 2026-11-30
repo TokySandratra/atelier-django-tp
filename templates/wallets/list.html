@@ -1,0 +1,15 @@
+{% extends "base.html" %}
+{% block title %}Mes porte-monnaies{% endblock %}
+{% block content %}
+<h1 class="h3 mb-3">Mes porte-monnaies</h1>
+<ul class="list-group">
+  {% for wallet in wallets %}
+    <li class="list-group-item d-flex justify-content-between">
+      <a href="{% url 'expenses:wallet' wallet.id %}">{{ wallet.name }}</a>
+      <span class="text-muted">{{ wallet.nb_members }} membre{{ wallet.nb_members|pluralize }}</span>
+    </li>
+  {% empty %}
+    <li class="list-group-item">Aucun porte-monnaie. Avez-vous lancé <code>python manage.py seed</code> ?</li>
+  {% endfor %}
+</ul>
+{% endblock %}

@@ -1,0 +1,46 @@
+{% extends "base.html" %}
+{% block title %}{{ wallet.name }}{% endblock %}
+{% block content %}
+<h1 class="h3">{{ wallet.name }}</h1>
+<p class="text-muted">
+  Membres : {% for member in wallet.members.all %}{{ member.get_full_name|default:member.username }}{% if not forloop.last %}, {% endif %}{% endfor %}
+</p>
+
+<h2 class="h5 mt-4">Dépenses <span class="text-muted">(total : {{ total }} €)</span></h2>
+{# TODO Partie 2.3 : afficher les dépenses dans une liste (balise <ul class="list-group">). #}
+{#   - une ligne par dépense : description, montant, payeur ;                              #}
+{#   - « Aucune dépense. » si la liste est vide ({% empty %}) ;                            #}
+{#   - Partie 2.4 : un bouton « Supprimer » (formulaire POST) visible par le payeur seul.  #}
+
+<h2 class="h5 mt-4">Ajouter une dépense</h2>
+{# TODO Partie 2.3 : afficher le formulaire (méthode POST, sans oublier la protection CSRF). #}
+
+<h2 class="h5 mt-4">Équilibre des comptes</h2>
+<table class="table table-sm bg-white">
+  <thead><tr><th>Membre</th><th class="text-end">A payé</th><th class="text-end">Sa part</th><th class="text-end">Solde</th></tr></thead>
+  <tbody>
+    {% for row in balances %}
+      <tr>
+        <td>{{ row.user.get_full_name|default:row.user.username }}</td>
+        <td class="text-end">{{ row.paid }} €</td>
+        <td class="text-end">{{ row.share }} €</td>
+        <td class="text-end {% if row.balance > 0 %}text-success{% elif row.balance < 0 %}text-danger{% endif %}">
+          {% if row.balance > 0 %}doit recevoir {{ row.balance }} €{% elif row.balance < 0 %}doit donner {{ row.balance|stringformat:".2f"|cut:"-" }} €{% else %}à l'équilibre{% endif %}
+        </td>
+      </tr>
+    {% empty %}
+      <tr><td colspan="4" class="text-muted">Pas encore calculé (partie 3).</td></tr>
+    {% endfor %}
+  </tbody>
+</table>
+
+<h2 class="h5 mt-4">Qui rembourse qui ?</h2>
+<ul class="list-group mb-4">
+  {% for transfer in transfers %}
+    <li class="list-group-item">{{ transfer.from.get_full_name|default:transfer.from.username }} → {{ transfer.to.get_full_name|default:transfer.to.username }} : <strong>{{ transfer.amount }} €</strong></li>
+  {% empty %}
+    <li class="list-group-item text-muted">Aucun virement à afficher (défi de la partie 3).</li>
+  {% endfor %}
+</ul>
+<a href="{% url 'wallets:list' %}">← Mes porte-monnaies</a>
+{% endblock %}

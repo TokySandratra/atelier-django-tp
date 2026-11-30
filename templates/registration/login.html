@@ -1,0 +1,12 @@
+{% extends "base.html" %}
+{% block title %}Connexion{% endblock %}
+{% block content %}
+<h1 class="h3 mb-3">Connexion</h1>
+<form method="post" class="card card-body">
+  {% csrf_token %}
+  {{ form.as_p }}
+  <input type="hidden" name="next" value="{{ next }}">
+  <button class="btn btn-primary">Se connecter</button>
+</form>
+<p class="text-muted mt-3">Comptes de démo : demo, alice, bob, carol — mot de passe <code>motdepasse123</code>.</p>
+{% endblock %}
