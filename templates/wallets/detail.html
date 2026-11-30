@@ -7,13 +7,17 @@
 </p>
 
 <h2 class="h5 mt-4">Dépenses <span class="text-muted">(total : {{ total|floatformat:2 }} €)</span></h2>
-{# TODO Partie 2.3 : afficher les dépenses dans une liste (balise <ul class="list-group">). #}
-{#   - une ligne par dépense : description, montant, payeur ;                              #}
-{#   - « Aucune dépense. » si la liste est vide ({% empty %}) ;                            #}
-{#   - Partie 2.4 : un bouton « Supprimer » (formulaire POST) visible par le payeur seul.  #}
+<ul class="list-group">
+  {# TODO Partie 2 : une ligne <li class="list-group-item"> par dépense (description, montant, payeur), #}
+  {#   et « Aucune dépense. » si la liste est vide.                                                     #}
+</ul>
 
 <h2 class="h5 mt-4">Ajouter une dépense</h2>
-{# TODO Partie 2.3 : afficher le formulaire (méthode POST, sans oublier la protection CSRF). #}
+<form method="post" class="card card-body">
+  {% csrf_token %}
+  {{ form.as_p }}
+  <button class="btn btn-primary">Ajouter</button>
+</form>
 
 <h2 class="h5 mt-4">Équilibre des comptes</h2>
 <table class="table table-sm bg-white">
@@ -29,7 +33,7 @@
         </td>
       </tr>
     {% empty %}
-      <tr><td colspan="4" class="text-muted">Pas encore calculé (partie 3).</td></tr>
+      <tr><td colspan="4" class="text-muted">Aucun membre.</td></tr>
     {% endfor %}
   </tbody>
 </table>
@@ -39,7 +43,7 @@
   {% for transfer in transfers %}
     <li class="list-group-item">{{ transfer.from.get_full_name|default:transfer.from.username }} → {{ transfer.to.get_full_name|default:transfer.to.username }} : <strong>{{ transfer.amount|floatformat:2 }} €</strong></li>
   {% empty %}
-    <li class="list-group-item text-muted">Aucun virement à afficher (défi de la partie 3).</li>
+    <li class="list-group-item text-muted">Aucun virement à afficher (bonus de la partie 3).</li>
   {% endfor %}
 </ul>
 <a href="{% url 'wallets:list' %}">← Mes porte-monnaies</a>

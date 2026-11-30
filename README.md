@@ -26,7 +26,7 @@ Puis ouvrir http://127.0.0.1:8000 et se connecter avec `demo` / `motdepasse123`
 | `main` | Version de départ, avec des `# TODO Partie X.Y` à compléter |
 | `solution-partie-1` | Correction de la partie 1 (modèle, migrations, admin) |
 | `solution-partie-2` | Correction des parties 1 et 2 (vues, templates, formulaires, auth) |
-| `solution-partie-3` / `solution` | Correction complète (ORM, API REST, virements, N+1) |
+| `solution-partie-3` / `solution` | Correction complète (ORM, API REST, N+1 et bonus des virements) |
 
 Voir la correction d'une partie : `git diff main solution-partie-1`.
 
@@ -36,13 +36,14 @@ Voir la correction d'une partie : `git diff main solution-partie-1`.
 python manage.py test expenses.tests.test_partie1
 python manage.py test expenses.tests.test_partie2
 python manage.py test expenses.tests.test_partie3
+python manage.py test expenses.tests.test_bonus     # virements minimisés et N+1
 ```
 
 ## Pour les animateurs
 
 - **Correction en direct** : partir de `main` et refaire la partie en live coding, ou faire `git checkout solution-partie-N` si le temps manque.
 - **Repartir de zéro** : supprimer `db.sqlite3`, puis relancer `migrate` et `seed`.
-- **Think HUGE** : `python manage.py seed --huge 20000` crée un porte-monnaie de 20 000 dépenses, pour montrer le N+1 et l'intérêt de `bulk_create`.
+- **Think HUGE** : `python manage.py seed --huge 5000` crée un porte-monnaie de 5 000 dépenses. Le compteur de requêtes SQL en bas de page (actif seulement en `DEBUG`) rend le N+1 visible.
 
 ### Message à envoyer avant la séance
 

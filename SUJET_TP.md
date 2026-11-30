@@ -1,340 +1,166 @@
-# TP — Développer « Les bons comptes » avec Django
+# TP Django — Les bons comptes
 
-> Module : Infrastructures & Frameworks (Master 2 MIAGE)
-> Durée : 2 heures · Application : *Les bons comptes*
+## L'idée du TP
 
-## Objectifs et contexte
+On vous donne une application **presque terminée** : connexion, porte-monnaies, membres et pages HTML existent déjà. Il manque **les dépenses**.
 
-Pendant la présentation, vous avez vu l'architecture MTV, l'ORM, l'admin, les formulaires, les tests et la sécurité de Django. Maintenant, à vous de coder.
+Vous n'aurez que quelques lignes à écrire par partie. Le but n'est pas d'apprendre la syntaxe par cœur (la [documentation de Django](https://docs.djangoproject.com/fr/stable/) est là pour ça), mais de **comprendre ce que fait Django pour vous**, et donc **pourquoi on le choisit**.
 
-**Le contexte.** Une petite équipe Python doit livrer rapidement un MVP de *Les bons comptes* (un porte-monnaie commun entre amis). L'équipe support a besoin d'un **back-office**, et une **API** est prévue pour une future application mobile. C'est exactement le type de projet où Django est le plus rentable : tout au long du TP, les encadrés **« Pourquoi Django ? »** vous montrent ce que le framework vous fait gagner par rapport à d'autres.
+Chaque partie suit le même rythme :
 
-**Ce qui est déjà fait :** la configuration du projet, la connexion, les porte-monnaies et leurs membres, les pages HTML de base, et une commande qui remplit la base de test.
+- 🛠️ **Faire** : écrire le petit morceau qui manque (cherchez `TODO Partie N` dans le code) ;
+- 🔍 **Observer** : regarder ce que Django a produit, casser quelque chose exprès, comparer ;
+- 💡 **À retenir** : ce qu'il faut avoir compris.
 
-**Votre mission : la gestion des dépenses.**
+| | Thème | Durée |
+|---|---|---|
+| Partie 1 | Le modèle : une classe Python devient une table et un back-office | 40 min |
+| Partie 2 | Une page : URL, vue, formulaire, template | 40 min |
+| Partie 3 | Faire travailler la base, et ouvrir une API | 40 min |
 
-| Partie | Durée | Thème | Encadrant |
-|---|---|---|---|
-| 1 | 40 min | Modèle, migrations et admin | A |
-| 2 | 40 min | Vues, templates, formulaires et authentification | B |
-| 3 | 40 min | ORM (agrégations), API REST et défi « qui rembourse qui » | C |
+## Démarrage
 
-Chaque partie se vérifie avec des **tests automatiques** fournis : quand ils passent, la partie est terminée.
-
----
-
-## Mise en route (avant le TP si possible)
-
-### Prérequis
-
-- **Python 3.12 ou plus** (`python --version` ou `python3 --version`).
-- **Git**.
-- Un éditeur (VS Code, PyCharm…).
-
-Rien d'autre à installer : la base de données est un fichier **SQLite** créé automatiquement.
-
-### Installation
+Prérequis : Python 3.12 ou plus, et Git.
 
 ```bash
 git clone <URL_DU_DEPOT> atelier-django-tp
 cd atelier-django-tp
 python -m venv .venv
-```
-
-Activez l'environnement virtuel :
-
-- Linux / macOS : `source .venv/bin/activate`
-- Windows (PowerShell) : `.venv\Scripts\Activate.ps1`
-
-Puis :
-
-```bash
+source .venv/bin/activate        # Windows : .venv\Scripts\Activate.ps1
 pip install -r requirements.txt
 python manage.py migrate
 python manage.py seed
 python manage.py runserver
 ```
 
-Ouvrez http://127.0.0.1:8000 et connectez-vous avec **`demo` / `motdepasse123`**. Vous voyez deux porte-monnaies (dont **Promo-MIAGE**), mais aucune dépense : c'est normal, c'est votre travail.
+Ouvrez http://127.0.0.1:8000 et connectez-vous avec **`demo` / `motdepasse123`**. Les porte-monnaies sont là, mais sans dépenses.
 
-> Le message « Le modèle Expense n'est pas encore terminé » affiché par `seed` est normal à ce stade.
+En bas de chaque page, un compteur indique **combien de requêtes SQL** la page a exécutées. Gardez-le à l'œil, il servira en partie 3.
 
-### Carte des fichiers
+---
 
-| Fichier | Rôle | Vous le modifiez ? |
+## Partie 1 — Le modèle fait (presque) tout
+
+**L'idée :** avec Django, on décrit ses données **une seule fois**, en Python. La table, la migration, la validation et même le back-office en découlent.
+
+### 🛠️ Faire
+
+1. Dans `expenses/models.py`, il manque deux champs à la dépense :
+   - `amount` : un montant en euros, avec 2 décimales, au minimum 0,01 ;
+   - `paid_by` : le membre qui a payé (un utilisateur).
+2. Créez et appliquez la migration :
+   ```bash
+   python manage.py makemigrations
+   python manage.py migrate
+   python manage.py seed
+   ```
+3. Dans `expenses/admin.py`, rendez les dépenses gérables depuis l'admin. Affichez au moins le montant en colonne, un filtre par porte-monnaie et une recherche par description. Prenez exemple sur `wallets/admin.py`.
+4. Créez un compte administrateur (`python manage.py createsuperuser`) et ouvrez http://127.0.0.1:8000/admin/.
+
+> **Questions de choix (pas de syntaxe) :**
+> - Pourquoi `DecimalField` et pas `FloatField` pour de l'argent ? (Tapez `0.1 + 0.2` dans Python.)
+> - Si on supprime un utilisateur qui a payé des dépenses, que doit-il se passer ? Choisissez le bon `on_delete` : `CASCADE`, `PROTECT` ou `SET_NULL`.
+
+### 🔍 Observer
+
+- Ouvrez le fichier créé dans `expenses/migrations/`. **Vous ne l'avez pas écrit** : Django l'a déduit de votre classe.
+- `python manage.py sqlmigrate expenses 0001` montre le SQL que Django a exécuté pour vous.
+- Dans l'admin : liste, recherche, filtres, formulaire d'ajout, validation (essayez un montant de 0)… tout ça pour 5 lignes de configuration.
+
+### 💡 À retenir
+
+Le **modèle est la seule source de vérité** : on le modifie, puis `makemigrations` met la base à jour. Le back-office est **inclus**, alors qu'ailleurs il faut l'installer à part (Rails, Laravel) ou le coder (NestJS, Spring Boot).
+
+✅ `python manage.py test expenses.tests.test_partie1`
+
+---
+
+## Partie 2 — Une page = une URL, une vue, un template
+
+**L'idée :** suivre le trajet d'une requête. `expenses/urls.py` associe l'adresse `/wallets/<id>/` à la vue `wallet_detail`, qui prépare les données, puis le template `wallets/detail.html` les affiche.
+
+### 🛠️ Faire
+
+1. **Le formulaire** (`expenses/forms.py`) : indiquez les champs que l'utilisateur remplit. Ne mettez **pas** le porte-monnaie : c'est celui de la page.
+2. **La vue** (`expenses/views.py`) : quand le formulaire est valide, rattachez la dépense au porte-monnaie, enregistrez-la, affichez un message, puis redirigez vers la page.
+   > Astuce : `form.save(commit=False)` crée l'objet **sans** l'enregistrer, ce qui laisse le temps de compléter le champ `wallet`.
+3. **Le template** (`templates/wallets/detail.html`) : affichez les dépenses avec une boucle `{% for %}` (et `{% empty %}` si la liste est vide). Pour la suppression, ajoutez dans chaque ligne :
+   ```html
+   {% if expense.paid_by == user %}
+     <form method="post" action="{% url 'expenses:delete' expense.id %}">
+       {% csrf_token %}<button class="btn btn-sm btn-outline-danger">Supprimer</button>
+     </form>
+   {% endif %}
+   ```
+
+Ajoutez une dépense pour tester.
+
+### 🔍 Observer
+
+Lisez ce qui était **déjà écrit** dans la vue, puis faites ces expériences :
+
+| Expérience | Ce qu'on constate | Pourquoi |
 |---|---|---|
-| `expenses/models.py` | Le modèle `Expense` | Partie 1 |
-| `expenses/admin.py` | Le back-office des dépenses | Partie 1 |
-| `expenses/forms.py` | Le formulaire d'ajout | Partie 2 |
-| `expenses/views.py` | Les vues : page d'un porte-monnaie, suppression | Partie 2 |
-| `templates/wallets/detail.html` | Le HTML de la page d'un porte-monnaie | Partie 2 |
-| `expenses/services.py` | Les calculs : total, soldes, virements | Partie 3 |
-| `expenses/api.py` | L'API REST (Django REST Framework) | Partie 3 |
-| `wallets/models.py`, `wallets/admin.py` | Porte-monnaies et membres : **des exemples à lire** | Non |
-| `expenses/tests/` | Les tests qui valident chaque partie | Non |
+| Envoyer un montant de 0 ou une description vide | Erreur sous le champ | Le formulaire reprend les règles **du modèle** : rien à réécrire |
+| Retirer `{% csrf_token %}` du formulaire, puis envoyer | Erreur 403 | Protection CSRF active par défaut |
+| Ajouter une dépense décrite `<script>alert(1)</script>` | Le texte s'affiche, rien ne s'exécute | Les templates échappent le HTML (XSS) |
+| Ouvrir `/wallets/1/` déconnecté | Renvoi vers la connexion | `@login_required` |
+| Se connecter en `alice` (fenêtre privée) | Pas de bouton « Supprimer » sur les dépenses de Démo | La vue `expense_delete` vérifie le payeur |
+| Recharger avec F5 juste après un ajout | Pas de doublon | La redirection après le POST |
 
-Cherchez les commentaires `# TODO Partie X.Y` : ils indiquent exactement où écrire.
+> Pourquoi `expense_delete` refuse-t-elle les requêtes GET ? Et pourquoi un non-membre reçoit-il une 404 plutôt qu'une 403 ?
 
----
+### 💡 À retenir
 
-## Partie 1 — Modèle, migrations et admin (40 min)
+Un **ModelForm** réutilise le modèle : champs, validation et messages d'erreur sont gratuits. **L'authentification et la sécurité** (CSRF, XSS, injections SQL) sont actives **par défaut**, sans rien installer : c'est moins de risques pour une petite équipe.
 
-### 1.1 Lire un modèle existant
-
-Ouvrez `wallets/models.py`. Repérez :
-
-- une classe = une table ; un attribut = une colonne ;
-- `ForeignKey` (une relation vers une autre table) avec `on_delete` et `related_name` ;
-- la classe `Meta` (tri par défaut) et la méthode `__str__` (le texte affiché pour un objet).
-
-### 1.2 Écrire le modèle `Expense`
-
-Dans `expenses/models.py`, déclarez les champs de la dépense :
-
-| Champ | Type | Détails |
-|---|---|---|
-| `wallet` | `ForeignKey` vers `"wallets.Wallet"` | Si le porte-monnaie est supprimé, ses dépenses aussi. On doit pouvoir écrire `wallet.expenses.all()`. |
-| `description` | `CharField` | 200 caractères maximum |
-| `amount` | `DecimalField` | 10 chiffres dont 2 après la virgule ; minimum 0,01 (`MinValueValidator`, déjà importé) |
-| `paid_by` | `ForeignKey` vers `settings.AUTH_USER_MODEL` | On ne doit **pas** pouvoir supprimer un utilisateur qui a payé des dépenses. `related_name="paid_expenses"` |
-| `created_at` | `DateTimeField` | Rempli automatiquement à la création |
-
-Ajoutez une classe `Meta` qui trie les dépenses **de la plus récente à la plus ancienne**, et une méthode `__str__` qui renvoie la description.
-
-> **Pistes.**
-> - Les valeurs possibles de `on_delete` : `CASCADE`, `PROTECT`, `SET_NULL`… Laquelle pour chaque relation ?
-> - Pourquoi `DecimalField` et pas `FloatField` pour de l'argent ? Essayez `0.1 + 0.2` dans un terminal Python.
-> - Pour la date automatique, cherchez `auto_now_add` dans la documentation.
-
-### 1.3 Générer et appliquer la migration
-
-```bash
-python manage.py makemigrations
-python manage.py migrate
-```
-
-Ouvrez le fichier créé dans `expenses/migrations/` : vous ne l'avez pas écrit, Django l'a **déduit de votre modèle**. Pour voir le SQL qu'il exécute :
-
-```bash
-python manage.py sqlmigrate expenses 0001
-```
-
-Remplissez maintenant la base avec les dépenses de démonstration :
-
-```bash
-python manage.py seed
-```
-
-> **Pourquoi Django ?** Le modèle est la **seule source de vérité** : la table, la validation et (partie 2) le formulaire en découlent. En Rails ou en Phoenix (Ecto), on écrit la migration à la main à côté du modèle ; avec Spring Boot, on maintient souvent les entités JPA et les scripts SQL séparément.
-
-### 1.4 Le back-office en quelques lignes
-
-Créez un compte administrateur :
-
-```bash
-python manage.py createsuperuser
-```
-
-Ouvrez http://127.0.0.1:8000/admin/ : les porte-monnaies sont déjà gérables, mais pas les dépenses. Dans `expenses/admin.py`, enregistrez `Expense` avec un `ModelAdmin` qui :
-
-- affiche en colonnes la description, le montant, le payeur, le porte-monnaie et la date ;
-- propose un **filtre** par porte-monnaie ;
-- permet de **rechercher** par description.
-
-> **Piste.** Inspirez-vous de `WalletAdmin` dans `wallets/admin.py` (`list_display`, `list_filter`, `search_fields`).
-
-Rechargez l'admin : vous avez une interface complète (liste, recherche, filtres, ajout, modification, suppression) **sans avoir écrit une seule page**.
-
-> **Pourquoi Django ?** Notre contexte demandait un back-office pour le support. Avec Django, il est **inclus** et généré depuis les modèles. Ailleurs, il faut une bibliothèque en plus (ActiveAdmin pour Rails, Filament pour Laravel) ou tout coder soi-même (NestJS, Gin, Spring Boot).
-
-### ✅ Vérification
-
-```bash
-python manage.py test expenses.tests.test_partie1
-```
-
-Les 8 tests doivent passer (`OK`), et l'admin doit afficher les 15 dépenses de démonstration.
+✅ `python manage.py test expenses.tests.test_partie2`
 
 ---
 
-## Partie 2 — Vues, templates, formulaires et authentification (40 min)
+## Partie 3 — Faire travailler la base, et ouvrir une API
 
-Une page Django, c'est toujours **une URL → une vue → un template**. Les URLs sont déjà déclarées dans `expenses/urls.py` : à vous d'écrire les vues et le HTML.
+**L'idée :** ne pas rapatrier toutes les données en Python quand la base de données sait calculer. Puis exposer les mêmes données à une application mobile.
 
-### 2.1 Le formulaire
+### 🛠️ Faire
 
-Dans `expenses/forms.py`, `ExpenseForm` est un `ModelForm` : il fabrique ses champs **à partir du modèle**. Indiquez seulement les champs que l'utilisateur remplit : la description, le montant et le payeur.
+1. **Les calculs** (`expenses/services.py`) : complétez `wallet_total` (la somme des montants) et `paid_by_member` (une somme par payeur). Chacune tient en **une ligne** grâce à `aggregate`, `values`, `annotate` et `Sum` ([doc des agrégations](https://docs.djangoproject.com/fr/stable/topics/db/aggregation/)). Le tableau « Équilibre des comptes » se remplit tout seul : `compute_balances` est déjà écrite et utilise vos deux fonctions.
+2. **L'API** (`expenses/api.py`) : elle est presque complète. Corrigez les deux failles marquées `TODO` :
+   - l'API renvoie aujourd'hui les dépenses de **tout le monde** ;
+   - n'importe qui peut supprimer n'importe quelle dépense.
 
-> **Pourquoi pas `wallet` ?** Le porte-monnaie est celui de la page : ce n'est pas à l'utilisateur de le choisir (sinon il pourrait ajouter une dépense dans le porte-monnaie de quelqu'un d'autre).
+### 🔍 Observer
 
-Vous n'écrivez aucune règle de validation : le montant minimum et la longueur de la description viennent du modèle.
+- Dans `python manage.py shell`, affichez le SQL d'une requête : `print(wallet.expenses.values("paid_by").annotate(paid=Sum("amount")).query)`. On voit un `GROUP BY` que vous n'avez pas écrit.
+- Ouvrez http://127.0.0.1:8000/api/expenses/ : DRF génère une **API navigable**, avec un formulaire pour tester. Les URLs viennent du *router* (`expenses/api_urls.py`), et le *serializer* valide les données comme un ModelForm.
+- **Le piège du N+1.** Lancez `python manage.py seed --huge 5000`, puis ouvrez « Porte-monnaie géant » et regardez le compteur en bas de page : **plus de 5 000 requêtes**. Pour chaque dépense, le template va chercher le payeur. Ajoutez `.select_related("paid_by")` à la requête des dépenses dans la vue, rechargez : le compteur retombe à une dizaine.
 
-### 2.2 La vue de la page d'un porte-monnaie
+### 💡 À retenir
 
-Ouvrez `expenses/views.py`, fonction `wallet_detail`. Observez ce qui est déjà là :
+L'ORM écrit le SQL pour vous, mais il faut **savoir ce qu'il génère** : faire calculer la base, et surveiller le N+1. Avec **Django REST Framework**, l'API réutilise les mêmes modèles et la même logique que les pages : une seule application pour le web et le mobile.
 
-- `@login_required` : un visiteur non connecté est renvoyé vers la page de connexion ;
-- `get_object_or_404(Wallet, pk=wallet_id, members=request.user)` : un utilisateur qui n'est pas membre reçoit une **404**, comme si le porte-monnaie n'existait pas.
+✅ `python manage.py test expenses.tests.test_partie3`
 
-Complétez la vue :
+### ⭐ Bonus : qui rembourse qui ?
 
-1. Récupérez les dépenses du porte-monnaie (grâce au `related_name` de la partie 1).
-2. Créez le formulaire avec les données envoyées (`request.POST`, ou `None` si la page est simplement affichée). Proposez l'utilisateur connecté comme payeur par défaut (`initial`).
-3. Limitez la liste des payeurs possibles aux **membres** du porte-monnaie : `form.fields["paid_by"].queryset = ...`
-4. Si la requête est un `POST` et que le formulaire est valide :
-   - créez la dépense **sans l'enregistrer tout de suite** (`form.save(commit=False)`) ;
-   - rattachez-la au porte-monnaie, puis enregistrez-la ;
-   - affichez un message de confirmation (`messages.success`) ;
-   - **redirigez** vers la même page (`redirect("expenses:wallet", wallet_id=wallet.id)`).
-
-> **Piste.** Pourquoi rediriger après un POST réussi ? Essayez sans, ajoutez une dépense, puis appuyez sur F5 (motif *Post/Redirect/Get*).
-
-### 2.3 Le template
-
-Dans `templates/wallets/detail.html` :
-
-1. Affichez les dépenses dans une liste : une ligne par dépense avec la description, le montant et le payeur. Si la liste est vide, affichez « Aucune dépense. ».
-2. Affichez le formulaire en méthode POST.
-
-> **Pistes.**
-> - Boucle : `{% for expense in expenses %} … {% empty %} … {% endfor %}`.
-> - Le formulaire se dessine avec `{{ form.as_p }}`.
-> - Sans `{% csrf_token %}` dans le formulaire, Django refuse l'envoi avec une erreur **403**. Essayez pour voir !
-
-Testez dans le navigateur : ajoutez « Café promo », 12,50 €. Essayez aussi un montant de **-5** : l'erreur s'affiche sous le champ, sans que vous ayez écrit de validation.
-
-### 2.4 Supprimer une dépense (payeur uniquement)
-
-Règle métier : **seul le membre qui a payé une dépense peut la supprimer.**
-
-1. Dans la vue `expense_delete` :
-   - retrouvez la dépense **parmi les porte-monnaies de l'utilisateur** (`get_object_or_404(Expense, pk=expense_id, wallet__members=request.user)`) ;
-   - si la requête n'est pas un `POST`, ou si l'utilisateur n'est pas le payeur, renvoyez `HttpResponseForbidden(...)` (à importer depuis `django.http`) ;
-   - sinon supprimez la dépense, affichez un message et redirigez vers la page du porte-monnaie.
-2. Dans le template, ajoutez à chaque ligne un petit formulaire POST avec un bouton « Supprimer », affiché seulement si `expense.paid_by == user`.
-
-> **Pourquoi un POST et pas un simple lien ?** Un lien (GET) peut être déclenché par un robot, un préchargement du navigateur ou une image piégée. Une action qui modifie des données passe toujours par un POST protégé par le jeton CSRF.
-
-**Test à deux comptes :** ouvrez une fenêtre de navigation privée, connectez-vous avec `alice` / `motdepasse123` et vérifiez qu'Alice ne voit pas le bouton sur les dépenses de Démo.
-
-> **Pourquoi Django ?** Authentification, sessions, protection CSRF, échappement HTML (essayez une description `<script>alert(1)</script>`) : tout est **actif par défaut**. Avec un framework minimaliste comme Gin ou Express, chacune de ces protections est à choisir, installer et configurer, avec le risque d'en oublier une.
-
-### ✅ Vérification
-
-```bash
-python manage.py test expenses.tests.test_partie2
-```
+Complétez `minimize_transfers` pour afficher les virements qui remettent tout le monde à l'équilibre, **avec le moins de virements possible**. Une piste : faire payer le plus gros débiteur au plus gros créancier, puis recommencer.
 
 ---
 
-## Partie 3 — ORM, API REST et « qui rembourse qui » (40 min)
+## Bilan : quand choisir Django ?
 
-Les sections « Équilibre des comptes » et « Qui rembourse qui ? » de la page sont déjà prêtes : elles attendent les fonctions de `expenses/services.py`.
+| Vous avez écrit… | Django vous a donné… |
+|---|---|
+| Deux champs | Une table, une migration, une validation, un formulaire |
+| 5 lignes d'admin | Un back-office complet |
+| Une boucle dans un template | Une page protégée contre CSRF et XSS |
+| Deux lignes d'ORM | Des calculs faits en SQL par la base |
+| Deux corrections dans l'API | Une API REST sécurisée, avec interface de test |
 
-### 3.1 Agrégations : faire calculer la base de données
+**Bon choix** pour une application de gestion riche en données, à livrer vite, avec un back-office, par une équipe Python, et qui pourra s'ouvrir à la data et à l'IA.
 
-Complétez dans `expenses/services.py` :
-
-1. `wallet_total(wallet)` : la somme des montants, **en une seule requête SQL**. S'il n'y a aucune dépense, renvoyez `Decimal("0.00")`.
-2. `paid_by_member(wallet)` : un dictionnaire `{id_utilisateur: montant payé}`, lui aussi en une seule requête.
-
-> **Pistes.**
-> - `aggregate(total=Sum("amount"))` renvoie un dictionnaire, par exemple `{"total": Decimal("86.40")}`, ou `{"total": None}` si la liste est vide.
-> - `values("paid_by").annotate(paid=Sum("amount"))` correspond à un `GROUP BY paid_by`.
-> - Pour voir le SQL produit par un QuerySet : `print(queryset.query)` dans `python manage.py shell`.
-> - SQLite calcule les sommes en nombres à virgule flottante : `0.10 + 0.20` peut revenir sous la forme `0.30000000000000004`. Arrondissez au centime avec `.quantize(Decimal("0.01"))`.
-
-> **Pourquoi pas une boucle Python ?** Avec 100 000 dépenses, une boucle charge 100 000 objets en mémoire ; `Sum` renvoie un seul nombre calculé par la base.
-
-### 3.2 Les soldes
-
-Complétez `compute_balances(wallet)`. Pour chaque membre du porte-monnaie, elle renvoie un dictionnaire :
-
-```python
-{"user": membre, "paid": a_payé, "share": sa_part, "balance": solde}
-```
-
-- `share` = total ÷ nombre de membres, arrondi au centime (`.quantize(Decimal("0.01"))`) ;
-- `balance` = `paid` − `share` (positif : il doit recevoir ; négatif : il doit donner) ;
-- un membre qui n'a rien payé apparaît aussi, avec `paid = 0.00`.
-
-> **Piste.** Réutilisez `wallet_total` et `paid_by_member` : `dict.get(clé, valeur_par_défaut)` vous sera utile.
-
-Rechargez la page de **Promo-MIAGE** : le tableau « Équilibre des comptes » se remplit.
-
-### 3.3 Une API REST en quelques lignes
-
-Une application mobile est prévue : exposons les dépenses en JSON avec **Django REST Framework**, dans `expenses/api.py`.
-
-1. `ExpenseSerializer` : exposez les champs `id`, `wallet`, `description`, `amount`, `paid_by`, `created_at`. Le serializer fait à la fois la **conversion en JSON** et la **validation**, comme un ModelForm.
-2. `ExpenseViewSet.get_queryset` : renvoyez seulement les dépenses des porte-monnaies **dont l'utilisateur est membre**.
-3. `IsPayerOrReadOnly` : tout le monde peut lire (méthodes de `permissions.SAFE_METHODS`), mais seul le **payeur** peut modifier ou supprimer.
-
-Ouvrez http://127.0.0.1:8000/api/expenses/ en étant connecté : DRF fournit une **API navigable**, avec un formulaire pour tester la création. Les URLs ont été générées par le *router* (`expenses/api_urls.py`).
-
-> **Pour aller plus loin.** Un utilisateur peut-il créer une dépense dans le porte-monnaie de quelqu'un d'autre en envoyant un autre `wallet` ? Ajoutez une méthode `validate` dans le serializer pour l'en empêcher.
-
-### 3.4 Défi : qui rembourse qui, avec le moins de virements ?
-
-Complétez `minimize_transfers(balances)`. Elle reçoit la liste de la partie 3.2 et renvoie les virements à faire :
-
-```python
-[{"from": débiteur, "to": créancier, "amount": montant}, ...]
-```
-
-L'objectif : que tout le monde soit à l'équilibre, avec **le moins de virements possible**.
-
-> **Pistes.**
-> 1. Séparez les débiteurs (solde < 0) et les créanciers (solde > 0).
-> 2. Si une dette est **exactement égale** à une créance, un seul virement règle deux personnes : traitez ces cas en premier.
-> 3. Ensuite, faites payer le **plus gros débiteur** au **plus gros créancier**, du montant le plus petit des deux, et recommencez. On obtient au plus *n − 1* virements.
->
-> (Trouver le minimum absolu est un problème NP-difficile : cette approche gloutonne est la solution utilisée en pratique.)
-
-### 3.5 Bonus « Think HUGE » : le piège du N+1
-
-Créez un porte-monnaie géant :
-
-```bash
-python manage.py seed --huge 20000
-```
-
-Ouvrez « Porte-monnaie géant » (connecté en `demo`) : la page est lente. Pour chaque dépense, le template lit `expense.paid_by`, et Django lance **une requête SQL par dépense** : c'est le problème **N+1**.
-
-Corrigez-le dans `wallet_detail` avec `select_related("paid_by")` : les payeurs sont alors chargés dans la même requête (une jointure SQL). Sur notre projet, on passe de **1 001 requêtes (537 ms)** à **1 requête (49 ms)** pour 1 000 dépenses.
-
-> **Et ensuite ?** Afficher 20 000 lignes reste inutile : la vraie solution est la pagination (`django.core.paginator.Paginator`), avec un index sur les colonnes filtrées.
-
-### ✅ Vérification
-
-```bash
-python manage.py test expenses.tests.test_partie3
-```
-
-Le test `PerformanceTests` correspond au bonus 3.5 : il échoue tant que le N+1 n'est pas corrigé.
-
-Puis tout le TP d'un coup :
-
-```bash
-python manage.py test expenses
-```
+**Moins bon choix** si le **temps réel** est le cœur du produit (Phoenix), pour des microservices très légers et très performants (Go/Gin), ou pour une équipe 100 % TypeScript (NestJS).
 
 ---
 
-## Bilan : choisir Django, ou pas ?
-
-| Ce que vous avez fait | Ce que Django vous a donné | Ailleurs… |
-|---|---|---|
-| Déclarer un modèle | Table, migration, validation, formulaire | Rails / Phoenix : migration à écrire |
-| 6 lignes d'admin | Un back-office complet | À installer ou à coder |
-| Un ModelForm | Validation et messages d'erreur | Souvent dupliqué à la main |
-| Rien | CSRF, XSS, injection SQL, mots de passe hachés | À assembler (Gin, Express) |
-| ~30 lignes de DRF | Une API REST navigable, avec permissions | NestJS : comparable, mais sans admin |
-
-**Choisissez Django** pour une application de gestion riche en données, qui doit sortir vite, avec un back-office, portée par une équipe Python, et qui pourra s'ouvrir à la data et à l'IA (pandas, scikit-learn dans la même application).
-
-**Regardez ailleurs** si le **temps réel** est le cœur du produit (Phoenix et LiveView le font nativement ; Django demande Channels et Redis), pour des **microservices** très légers et très performants (Gin), ou si toute l'équipe est en **TypeScript** du front au back (NestJS).
-
----
-
-*Bloqué ? La correction de chaque partie est sur la branche `solution`, avec les tags `solution-partie-1`, `solution-partie-2` et `solution-partie-3` (`git diff main solution-partie-1`). Essayez d'abord, on la fera ensemble.*
+*La correction de chaque partie se trouve sur les tags `solution-partie-1`, `solution-partie-2` et `solution-partie-3` (`git diff main solution-partie-1`). Essayez d'abord : on la fera ensemble.*

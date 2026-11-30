@@ -29,5 +29,10 @@
     {% endfor %}
     {% block content %}{% endblock %}
   </main>
+  {% if debug %}
+    <footer class="container text-center text-muted small my-4" style="max-width: 720px;">
+      Requêtes SQL exécutées pour afficher cette page : <strong>__SQL_QUERIES__</strong>
+    </footer>
+  {% endif %}
 </body>
 </html>

@@ -4,9 +4,8 @@ from .models import Expense
 
 
 class ExpenseForm(forms.ModelForm):
-    """Form to declare an expense: description, amount and payer."""
+    """Form to declare an expense, built from the Expense model."""
 
     class Meta:
         model = Expense
-        # TODO Partie 2.1 : lister les champs que l'utilisateur remplit.
-        fields = []
+        fields = []  # TODO Partie 2 : quels champs l'utilisateur remplit-il ?

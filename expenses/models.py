@@ -6,6 +6,16 @@ from django.db import models
 class Expense(models.Model):
     """An expense paid by one member of a wallet."""
 
-    # TODO Partie 1.2 : déclarer les champs de la dépense (voir le sujet, section 1.2) :
-    #   wallet, description, amount, paid_by, created_at
-    # puis une classe Meta (tri du plus récent au plus ancien) et une méthode __str__.
+    wallet = models.ForeignKey(
+        "wallets.Wallet", on_delete=models.CASCADE, related_name="expenses", verbose_name="porte-monnaie"
+    )
+    description = models.CharField("description", max_length=200)
+    # TODO Partie 1 : ajouter le montant (amount) et le payeur (paid_by).
+    created_at = models.DateTimeField("créée le", auto_now_add=True)
+
+    class Meta:
+        ordering = ["-created_at", "-id"]
+        verbose_name = "dépense"
+
+    def __str__(self):
+        return self.description
