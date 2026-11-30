@@ -242,6 +242,7 @@ Complétez dans `expenses/services.py` :
 > - `aggregate(total=Sum("amount"))` renvoie un dictionnaire, par exemple `{"total": Decimal("86.40")}`, ou `{"total": None}` si la liste est vide.
 > - `values("paid_by").annotate(paid=Sum("amount"))` correspond à un `GROUP BY paid_by`.
 > - Pour voir le SQL produit par un QuerySet : `print(queryset.query)` dans `python manage.py shell`.
+> - SQLite calcule les sommes en nombres à virgule flottante : `0.10 + 0.20` peut revenir sous la forme `0.30000000000000004`. Arrondissez au centime avec `.quantize(Decimal("0.01"))`.
 
 > **Pourquoi pas une boucle Python ?** Avec 100 000 dépenses, une boucle charge 100 000 objets en mémoire ; `Sum` renvoie un seul nombre calculé par la base.
 

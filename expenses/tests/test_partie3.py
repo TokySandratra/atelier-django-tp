@@ -26,6 +26,12 @@ class AggregationTests(WalletTestCase):
         with self.assertNumQueries(1):
             self.assertEqual(wallet_total(self.wallet), Decimal("15.50"))
 
+    def test_total_is_rounded_to_the_cent(self):
+        """SQLite adds floating point noise to sums (0.1 + 0.2): round to the cent."""
+        self.add_expense("0.10", self.alice)
+        self.add_expense("0.20", self.bob)
+        self.assertEqual(str(wallet_total(self.wallet)), "0.30")
+
     def test_paid_by_member(self):
         self.add_expense("10.00", self.alice)
         self.add_expense("5.00", self.alice)
@@ -49,6 +55,7 @@ class BalanceTests(WalletTestCase):
         rows = {row["user"]: row for row in compute_balances(self.wallet)}
         self.assertEqual(rows[self.bob]["paid"], Decimal("0.00"))
         self.assertEqual(rows[self.bob]["balance"], Decimal("-5.00"))
+        self.assertEqual(str(rows[self.alice]["paid"]), "10.00")
 
 
 class SettlementTests(WalletTestCase):
