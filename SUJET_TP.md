@@ -163,4 +163,4 @@ Complétez `minimize_transfers` pour afficher les virements qui remettent tout l
 
 ---
 
-*La correction de chaque partie se trouve sur les tags `solution-partie-1`, `solution-partie-2` et `solution-partie-3` (`git diff main solution-partie-1`). Essayez d'abord : on la fera ensemble.*
+*La correction de chaque partie sera publiée après la séance sur les tags `solution-partie-1`, `solution-partie-2` et `solution-partie-3` (`git fetch --tags`, puis `git diff main solution-partie-1`). Essayez d'abord : on la fera ensemble.*
