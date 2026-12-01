@@ -52,7 +52,7 @@ python manage.py test expenses.tests.test_bonus     # virements minimisés et N+
 > Pour l'atelier Django, merci d'arriver avec un poste prêt :
 >
 > 1. Installez **Python 3.12 ou plus** (https://www.python.org/downloads/) et **Git**.
-> 2. Clonez le dépôt : `git clone <URL_DU_DEPOT> atelier-django-tp`
+> 2. Clonez le dépôt : `git clone https://github.com/TokySandratra/atelier-django-tp.git atelier-django-tp`
 > 3. Suivez la section « Démarrage rapide » du README jusqu'à `runserver`.
 > 4. Vérifiez que vous pouvez vous connecter sur http://127.0.0.1:8000 avec `demo` / `motdepasse123`.
 >

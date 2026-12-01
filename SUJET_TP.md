@@ -23,7 +23,7 @@ Chaque partie suit le même rythme :
 Prérequis : Python 3.12 ou plus, et Git.
 
 ```bash
-git clone <URL_DU_DEPOT> atelier-django-tp
+git clone https://github.com/TokySandratra/atelier-django-tp.git atelier-django-tp
 cd atelier-django-tp
 python -m venv .venv
 source .venv/bin/activate        # Windows : .venv\Scripts\Activate.ps1
