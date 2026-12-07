@@ -30,5 +30,5 @@ Puis ouvrir http://127.0.0.1:8000 et se connecter avec `demo` / `motdepasse123`
 python manage.py test expenses.tests.test_partie1
 python manage.py test expenses.tests.test_partie2
 python manage.py test expenses.tests.test_partie3
-python manage.py test expenses.tests.test_bonus     # virements minimisés et N+1
+python manage.py test expenses.tests.test_bonus     # virements minimisés 
 ```
