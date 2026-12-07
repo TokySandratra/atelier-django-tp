@@ -133,11 +133,10 @@ Un **ModelForm** réutilise le modèle : champs, validation et messages d'erreur
 
 - Dans `python manage.py shell`, affichez le SQL d'une requête : `print(wallet.expenses.values("paid_by").annotate(paid=Sum("amount")).query)`. On voit un `GROUP BY` que vous n'avez pas écrit.
 - Ouvrez http://127.0.0.1:8000/api/expenses/ : DRF génère une **API navigable**, avec un formulaire pour tester. Les URLs viennent du *router* (`expenses/api_urls.py`), et le *serializer* valide les données comme un ModelForm.
-- **Le piège du N+1.** Lancez `python manage.py seed --huge 5000`, puis ouvrez « Porte-monnaie géant » et regardez le compteur en bas de page : **plus de 5 000 requêtes**. Pour chaque dépense, le template va chercher le payeur. Ajoutez `.select_related("paid_by")` à la requête des dépenses dans la vue, rechargez : le compteur retombe à une dizaine.
 
 ### 💡 À retenir
 
-L'ORM écrit le SQL pour vous, mais il faut **savoir ce qu'il génère** : faire calculer la base, et surveiller le N+1. Avec **Django REST Framework**, l'API réutilise les mêmes modèles et la même logique que les pages : une seule application pour le web et le mobile.
+L'ORM écrit le SQL pour vous, mais il faut **savoir ce qu'il génère** : faire calculer la base. Avec **Django REST Framework**, l'API réutilise les mêmes modèles et la même logique que les pages : une seule application pour le web et le mobile.
 
 ✅ `python manage.py test expenses.tests.test_partie3`
 
